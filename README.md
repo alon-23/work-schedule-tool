@@ -33,3 +33,4 @@
 - **אבטחה** — אפליקציה מקומית בלבד; סיסמת המנהל אינה מוצפנת ואינה אמורה לשמש לאבטחה אמיתית.
 # work-schedule-tool
 # work-schedule-tool
+# work-schedule-tool
