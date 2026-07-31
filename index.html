@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ניהול משמרות</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --text: #1a1a2e;
+  --text-secondary: #555;
+  --border: #dee2e6;
+  --card-bg: #ffffff;
+  --card-shadow: rgba(0,0,0,0.08);
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --success: #16a34a;
+  --success-bg: #f0fdf4;
+  --warning-bg: #fffbeb;
+  --manager-badge: #f59e0b;
+  --input-bg: #ffffff;
+  --input-border: #d1d5db;
+  --hover-bg: #f1f5f9;
+  --modal-overlay: rgba(0,0,0,0.5);
+  --print-bg: #ffffff;
+}
+[data-theme="dark"] {
+  --bg: #0f172a;
+  --bg-secondary: #1e293b;
+  --text: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --border: #334155;
+  --card-bg: #1e293b;
+  --card-shadow: rgba(0,0,0,0.3);
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --danger: #ef4444;
+  --danger-bg: #451a1a;
+  --success: #22c55e;
+  --success-bg: #14532d;
+  --warning-bg: #451a03;
+  --manager-badge: #f59e0b;
+  --input-bg: #1e293b;
+  --input-border: #475569;
+  --hover-bg: #334155;
+  --modal-overlay: rgba(0,0,0,0.7);
+  --print-bg: #ffffff;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Hebrew', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  direction: rtl;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.container { max-width: 1400px; margin: 0 auto; padding: 12px 16px; }
+
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; padding: 12px 0; border-bottom: 2px solid var(--border); margin-bottom: 16px;
+}
+.header h1 { font-size: 1.3rem; font-weight: 700; }
+.header-controls { display: flex; align-items: center; gap: 10px; }
+
+.week-nav { display: flex; align-items: center; gap: 8px; }
+.week-nav button { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+.week-nav button:hover { background: var(--hover-bg); }
+.week-nav .week-label { font-weight: 600; font-size: 0.95rem; min-width: 160px; text-align: center; }
+
+.btn-icon { background: none; border: none; color: var(--text); cursor: pointer; font-size: 1.2rem; padding: 4px 8px; border-radius: 6px; }
+.btn-icon:hover { background: var(--hover-bg); }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; font-size: 0.9rem; font-weight: 500; background: var(--card-bg); color: var(--text); }
+.btn:hover { background: var(--hover-bg); }
+.btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-danger { background: var(--danger); color: white; border-color: var(--danger); }
+.btn-danger:hover { opacity: 0.9; }
+.btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+
+.panel {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px var(--card-shadow);
+}
+.panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.panel-title { font-weight: 600; font-size: 1rem; }
+
+.employee-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.employee-form input[type="text"] { padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px; background: var(--input-bg); color: var(--text); font-size: 0.9rem; }
+.employee-form label { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.9rem; }
+.employee-list { display: flex; flex-direction: column; gap: 6px; }
+.employee-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; background: var(--bg-secondary); flex-wrap: wrap; }
+.employee-item .name { flex: 1; min-width: 100px; font-weight: 500; }
+.employee-item .emp-actions { display: flex; align-items: center; gap: 6px; }
+.employee-item input[type="checkbox"] { cursor: pointer; }
+
+.grid-wrapper { overflow-x: auto; }
+.assignment-grid { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.assignment-grid th, .assignment-grid td { border: 1px solid var(--border); padding: 6px 8px; text-align: center; vertical-align: middle; }
+.assignment-grid th { background: var(--bg-secondary); font-weight: 600; white-space: nowrap; }
+.assignment-grid .emp-name-cell { text-align: right; font-weight: 500; white-space: nowrap; min-width: 90px; padding-right: 12px; }
+.assignment-grid select { width: 100%; padding: 4px 6px; border: 1px solid var(--input-border); border-radius: 4px; background: var(--input-bg); color: var(--text); font-size: 0.8rem; cursor: pointer; }
+.assignment-grid select:focus { outline: none; border-color: var(--primary); }
+.assignment-grid .empty-msg { padding: 30px; text-align: center; color: var(--text-secondary); }
+
+.middle-toggle { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+
+.schedule-view { overflow-x: auto; }
+.schedule-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.schedule-table th, .schedule-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; vertical-align: middle; }
+.schedule-table th { background: var(--bg-secondary); font-weight: 600; white-space: nowrap; }
+.schedule-table th .date { font-weight: 400; font-size: 0.75rem; color: var(--text-secondary); }
+.schedule-table .shift-label-cell { font-weight: 600; text-align: center; white-space: nowrap; background: var(--bg-secondary); width: 60px; }
+.schedule-table .shift-cell { min-width: 80px; }
+.schedule-table .shift-cell.na { color: var(--text-secondary); font-size: 0.8rem; }
+.schedule-table .shift-employee { display: inline-block; background: var(--bg-secondary); padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; margin: 2px; }
+.schedule-table .shift-employee .manager-badge { color: var(--manager-badge); font-size: 0.8rem; }
+.schedule-table .empty-cell { color: var(--text-secondary); font-size: 0.85rem; }
+.free-section { margin-top: 12px; padding: 10px; background: var(--warning-bg); border: 1px dashed var(--border); border-radius: 6px; font-size: 0.85rem; }
+.free-section .free-day { margin-bottom: 4px; }
+.free-section .free-day-label { font-weight: 600; margin-left: 6px; }
+.free-employee { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; margin: 2px; border-radius: 4px; font-size: 0.85rem; }
+.free-employee .assign-btn { background: var(--primary); color: white; border: none; padding: 1px 6px; border-radius: 3px; cursor: pointer; font-size: 0.7rem; margin-right: 4px; }
+.free-employee .assign-btn:hover { background: var(--primary-hover); }
+.dayoff-section { margin-top: 8px; padding: 8px 10px; font-size: 0.85rem; color: var(--text-secondary); }
+.dayoff-section .dayoff-label { font-weight: 600; margin-left: 6px; }
+.dayoff-day { margin-left: 12px; }
+.dayoff-day-label { font-weight: 500; }
+
+.middle-day-check { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.middle-day-check:hover { background: var(--hover-bg); }
+.middle-day-check input { cursor: pointer; }
+.middle-day-check.disabled { opacity: 0.5; }
+
+.shabbat-times {
+  display: flex; justify-content: center; gap: 40px;
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 20px; margin-top: 16px; font-size: 0.95rem;
+}
+.shabbat-times .shabbat-item { display: flex; align-items: center; gap: 8px; }
+.shabbat-times .label { font-weight: 700; }
+.shabbat-times .time { font-weight: 600; color: var(--primary); font-size: 1.05rem; }
+.shabbat-times .loading { color: var(--text-secondary); font-size: 0.85rem; }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+.errors { margin-top: 12px; }
+.error-item { background: var(--danger-bg); border: 1px solid var(--danger); color: var(--danger); padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 0.9rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.error-item .override-link { color: var(--primary); cursor: pointer; font-size: 0.8rem; text-decoration: underline; white-space: nowrap; }
+
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--success); color: white; padding: 10px 24px; border-radius: 8px;
+  font-weight: 600; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  animation: fadeInOut 2s ease forwards;
+}
+@keyframes fadeInOut { 0% { opacity: 0; transform: translateX(-50%) translateY(-10px); } 15% { opacity: 1; transform: translateX(-50%) translateY(0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: var(--modal-overlay);
+  z-index: 999; justify-content: center; align-items: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: var(--card-bg); border-radius: 12px; padding: 24px; max-width: 400px; width: 90%;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.modal h3 { margin-bottom: 16px; font-size: 1.1rem; }
+.modal label { display: block; margin-bottom: 6px; font-size: 0.9rem; }
+.modal input[type="password"], .modal input[type="number"] { width: 100%; padding: 8px 12px; border: 1px solid var(--input-border); border-radius: 6px; background: var(--input-bg); color: var(--text); font-size: 0.9rem; margin-bottom: 12px; }
+.modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+.settings-section { margin-bottom: 16px; }
+.settings-section .setting-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.settings-section .setting-row label { font-size: 0.9rem; min-width: 120px; }
+.settings-section .setting-row input[type="number"] { width: 70px; padding: 4px 8px; border: 1px solid var(--input-border); border-radius: 4px; background: var(--input-bg); color: var(--text); font-size: 0.9rem; }
+
+@media print {
+  body { background: white !important; color: black !important; }
+  .no-print { display: none !important; }
+  .container { max-width: 100%; padding: 0; margin: 0; }
+  .schedule-table { font-size: 0.75rem; }
+  .schedule-table th, .schedule-table td { border-color: #ccc; padding: 5px 6px; }
+  .shabbat-times { border: 1px solid #ccc; }
+  .export-only { display: block !important; }
+  @page { size: A4 landscape; margin: 10mm; }
+}
+.print-only { display: none; }
+@media print {
+  .print-only { display: block !important; }
+}
+.export-only { display: none; }
+.export-only.shabbat-times { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header no-print">
+    <div class="header-controls">
+      <button class="btn-icon" onclick="toggleTheme()" title="החלפת ערכת צבעים" id="themeBtn">☀️</button>
+      <button class="btn-icon" onclick="openSettings()" title="הגדרות">⚙️</button>
+    </div>
+    <h1>ניהול משמרות</h1>
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">◀</button>
+      <span class="week-label" id="weekLabel">טוען...</span>
+      <button onclick="changeWeek(1)">▶</button>
+    </div>
+  </header>
+
+  <div class="panel no-print" id="employeePanel">
+    <div class="panel-header">
+      <span class="panel-title">👥 ניהול עובדים</span>
+      <button class="btn btn-sm" onclick="toggleEmployeePanel()" id="empToggleBtn">👁️ הצג</button>
+    </div>
+    <div id="employeePanelBody" style="display:none">
+      <div class="employee-form">
+        <input type="text" id="newEmpName" placeholder="שם העובד" maxlength="30">
+        <label><input type="checkbox" id="newEmpManager"> מנהל</label>
+        <button class="btn btn-primary btn-sm" onclick="addEmployee()">➕ הוסף</button>
+      </div>
+      <div class="employee-list" id="employeeList"></div>
+    </div>
+  </div>
+
+  <div class="panel no-print" id="gridPanel">
+    <div class="panel-header">
+      <span class="panel-title">📋 שיבוץ עובדים</span>
+      <div>
+        <button class="btn btn-sm" onclick="manageMiddleShift()">
+          ניהול אמצע
+        </button>
+      </div>
+    </div>
+    <div class="grid-wrapper" id="gridWrapper">
+      <table class="assignment-grid" id="assignmentGrid">
+        <thead><tr id="gridHeader"><th></th></tr></thead>
+        <tbody id="gridBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="schedulePanel">
+    <div class="panel-header no-print">
+      <span class="panel-title">📅 תצוגת משמרות שבועית</span>
+    </div>
+    <div class="print-only" style="text-align:center;font-size:1.2rem;font-weight:700;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--text);" id="printHeader"></div>
+    <div id="scheduleView" class="schedule-view"></div>
+    <div class="shabbat-times" id="shabbatTimes">
+      <span class="shabbat-item"><span class="label">כניסת שבת:</span> <span class="time" id="shabbatEntry">--:--</span></span>
+      <span class="shabbat-item"><span class="label">יציאת שבת:</span> <span class="time" id="shabbatExit">--:--</span></span>
+    </div>
+  </div>
+
+  <div id="errors"></div>
+
+  <div class="actions no-print">
+    <button class="btn btn-primary" onclick="saveWeek()">💾 שמור</button>
+    <button class="btn" onclick="exportImage()">🖼️ שמור כתמונה</button>
+    <button class="btn" onclick="printSchedule()">🖨️ הדפס</button>
+  </div>
+
+  <div style="height:40px"></div>
+</div>
+
+<div class="modal-overlay" id="passwordModal">
+  <div class="modal">
+    <h3 id="pwModalTitle">אישור מנהל</h3>
+    <p style="margin-bottom:12px;font-size:0.9rem;color:var(--text-secondary)" id="pwModalMsg">נא להזין סיסמת מנהל</p>
+    <label for="pwInput">סיסמה:</label>
+    <input type="password" id="pwInput" onkeydown="if(event.key==='Enter')confirmPassword()">
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closePasswordModal()">ביטול</button>
+      <button class="btn btn-primary btn-sm" onclick="confirmPassword()">אישור</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal" style="max-width:450px">
+    <h3>⚙️ הגדרות</h3>
+    <div class="settings-section">
+      <div class="setting-row">
+        <label>מינימום עובדים למשמרת:</label>
+        <input type="number" id="settingMin" min="1" max="5">
+      </div>
+      <div class="setting-row">
+        <label>מקסימום עובדים למשמרת:</label>
+        <input type="number" id="settingMax" min="1" max="10">
+      </div>
+      <div class="setting-row">
+        <label>סיסמת מנהל:</label>
+        <input type="password" id="settingPassword" style="width:150px">
+      </div>
+      <div class="setting-row">
+        <label>אמצע:</label>
+        <button class="btn btn-sm" onclick="manageMiddleShift()">ניהול</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closeSettings()">ביטול</button>
+      <button class="btn btn-primary btn-sm" onclick="saveSettings()">שמור הגדרות</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="middleShiftModal">
+  <div class="modal" style="max-width:500px">
+    <h3>ניהול אמצע</h3>
+    <p style="margin-bottom:12px;font-size:0.9rem;color:var(--text-secondary)">בחר באילו ימים תהיה אמצע</p>
+    <div id="middleShiftDays" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;"></div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <button class="btn btn-sm" onclick="checkAllMiddleDays(true)">החל על כל השבוע</button>
+      <button class="btn btn-sm" onclick="checkAllMiddleDays(false)">בטל הכל</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closeMiddleShiftModal()">ביטול</button>
+      <button class="btn btn-primary btn-sm" onclick="saveMiddleShift()">שמור</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS_HE = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const DAY_SHIFTS = { 0:'both',1:'both',2:'both',3:'both',4:'both',5:'morning',6:'evening' };
+
+let state, currentSunday;
+
+const DATA_VERSION = 2;
+
+function getDefaultConfig() {
+  return { minEmployees: 2, maxEmployees: 3, managerPassword: '1234' };
+}
+
+function migrateState(parsed) {
+  const version = parsed.version || 1;
+  if (version < 2 && parsed.config && parsed.config.middleShiftEnabled !== undefined) {
+    delete parsed.config.middleShiftEnabled;
+  }
+  parsed.version = DATA_VERSION;
+  return parsed;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('workSchedule_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state = migrateState(parsed);
+        if (!state.config) state.config = getDefaultConfig();
+        if (!state.employees) state.employees = [];
+        if (!state.schedules) state.schedules = {};
+        return;
+      }
+    }
+  } catch(e) {}
+  state = { version: DATA_VERSION, employees: [], config: getDefaultConfig(), schedules: {} };
+}
+
+function persistState() {
+  try { localStorage.setItem('workSchedule_v1', JSON.stringify(state)); } catch(e) {}
+}
+
+function getWeekKey(date) {
+  const d = new Date(date);
+  d.setDate(d.getDate() - d.getDay());
+  return d.toISOString().slice(0,10);
+}
+
+function getWeekDates(sunday) {
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sunday);
+    d.setDate(d.getDate() + i);
+    dates.push(d);
+  }
+  return dates;
+}
+
+function formatDate(d) {
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+
+function formatDateFull(d) {
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+}
+
+function toISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+
+function init() {
+  loadState();
+  const savedTheme = localStorage.getItem('workSchedule_theme');
+  if (savedTheme === 'dark') {
+    document.documentElement.setAttribute('data-theme','dark');
+    document.getElementById('themeBtn').textContent = '🌙';
+  }
+  const today = new Date();
+  currentSunday = new Date(today);
+  currentSunday.setDate(today.getDate() - today.getDay());
+  currentSunday.setHours(0,0,0,0);
+  renderAll();
+}
+
+function renderAll() {
+  renderEmployeeList();
+  renderGrid();
+  renderSchedule();
+  updateWeekLabel();
+  fetchShabbatTimes();
+  document.getElementById('errors').innerHTML = '';
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    html.removeAttribute('data-theme');
+    localStorage.setItem('workSchedule_theme','light');
+    document.getElementById('themeBtn').textContent = '☀️';
+  } else {
+    html.setAttribute('data-theme','dark');
+    localStorage.setItem('workSchedule_theme','dark');
+    document.getElementById('themeBtn').textContent = '🌙';
+  }
+}
+
+function changeWeek(delta) {
+  currentSunday.setDate(currentSunday.getDate() + delta * 7);
+  renderAll();
+}
+
+function updateWeekLabel() {
+  const dates = getWeekDates(currentSunday);
+  const start = dates[0], end = dates[6];
+  const label = `${formatDateFull(start)} - ${formatDateFull(end)}`;
+  document.getElementById('weekLabel').textContent = label;
+  document.getElementById('printHeader').textContent = `תצוגת משמרות: ${label}`;
+}
+
+// --- Employee Management ---
+
+let empPanelVisible = false;
+function toggleEmployeePanel() {
+  if (empPanelVisible) {
+    setEmpPanelVisible(false);
+  } else {
+    openPasswordModal('ניהול עובדים', 'הזן סיסמת מנהל להצגת ניהול עובדים', () => {
+      setEmpPanelVisible(true);
+    });
+  }
+}
+
+function setEmpPanelVisible(visible) {
+  empPanelVisible = visible;
+  document.getElementById('employeePanelBody').style.display = visible ? '' : 'none';
+  document.getElementById('empToggleBtn').textContent = visible ? '🙈 הסתר' : '👁️ הצג';
+}
+
+function renderEmployeeList() {
+  const container = document.getElementById('employeeList');
+  if (state.employees.length === 0) {
+    container.innerHTML = '<div style="color:var(--text-secondary);font-size:0.9rem;padding:8px 0;">אין עובדים עדיין. נא להוסיף עובדים</div>';
+    return;
+  }
+  container.innerHTML = state.employees.map(e => `
+    <div class="employee-item" data-id="${e.id}">
+      <span class="name" id="empName_${e.id}">${escHtml(e.name)}</span>
+      <button class="btn-icon" style="font-size:0.9rem" onclick="editEmployeeName(${e.id})" title="ערוך שם">✏️</button>
+      <label style="display:flex;align-items:center;gap:4px;font-size:0.85rem;cursor:pointer">
+        <input type="checkbox" ${e.isManager?'checked':''} onchange="toggleManager(${e.id},this.checked)"> מנהל
+      </label>
+      <button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function addEmployee() {
+  const input = document.getElementById('newEmpName');
+  const name = input.value.trim();
+  if (name.length < 2) { alert('נא להזין שם עובד (לפחות 2 תווים)'); return; }
+  if (name.length > 30) { alert('שם העובד ארוך מדי (מקסימום 30 תווים)'); return; }
+  if (state.employees.some(e => e.name.toLowerCase() === name.toLowerCase())) {
+    alert('עובד בשם זה כבר קיים');
+    return;
+  }
+  const isManager = document.getElementById('newEmpManager').checked;
+  const id = Date.now() + Math.random() * 1000;
+  state.employees.push({ id, name, isManager, active: true });
+  input.value = '';
+  document.getElementById('newEmpManager').checked = false;
+  persistState();
+  renderAll();
+}
+
+function deleteEmployee(id) {
+  if (!confirm('למחוק עובד זה?')) return;
+  state.employees = state.employees.filter(e => e.id !== id);
+  Object.keys(state.schedules).forEach(weekKey => {
+    Object.keys(state.schedules[weekKey]).forEach(key => {
+      if (key.startsWith(id + '_')) delete state.schedules[weekKey][key];
+    });
+  });
+  persistState();
+  renderAll();
+}
+
+function toggleManager(id, checked) {
+  const emp = state.employees.find(e => e.id === id);
+  if (emp) { emp.isManager = checked; persistState(); renderSchedule(); }
+}
+
+function editEmployeeName(id) {
+  const emp = state.employees.find(e => e.id === id);
+  if (!emp) return;
+  const span = document.getElementById(`empName_${id}`);
+  const current = emp.name;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = current;
+  input.maxLength = 30;
+  input.style.cssText = 'padding:4px 8px;border:1px solid var(--input-border);border-radius:4px;background:var(--input-bg);color:var(--text);font-size:0.9rem;width:150px';
+  span.replaceWith(input);
+  input.focus();
+  input.select();
+  const save = () => {
+    const val = input.value.trim();
+    if (val && val !== current) {
+      emp.name = val;
+      persistState();
+      renderAll();
+    } else {
+      renderEmployeeList();
+    }
+  };
+  input.onblur = save;
+  input.onkeydown = (e) => { if (e.key === 'Enter') { input.blur(); } if (e.key === 'Escape') { renderEmployeeList(); } };
+}
+
+// --- Assignment Grid ---
+
+function renderGrid() {
+  const header = document.getElementById('gridHeader');
+  const dates = getWeekDates(currentSunday);
+  header.innerHTML = '<th></th>' + dates.map((d,i) => `<th>${DAYS_HE[i]}<br><span style="font-weight:400;font-size:0.75rem">${formatDate(d)}</span></th>`).join('');
+
+  const body = document.getElementById('gridBody');
+  if (state.employees.length === 0) {
+    body.innerHTML = '<tr><td colspan="8" class="empty-msg">נא להוסיף עובדים תחילה</td></tr>';
+    return;
+  }
+
+  const weekKey = getWeekKey(currentSunday);
+  const weekData = state.schedules[weekKey] || {};
+
+  body.innerHTML = state.employees.filter(e => e.active).map(emp => {
+    const cells = dates.map(d => {
+      const dayKey = toISO(d);
+      const key = `${emp.id}_${dayKey}`;
+      const val = weekData[key] || 'free';
+      return `<td><select data-emp="${emp.id}" data-day="${dayKey}" onchange="onGridChange(this)">
+        <option value="morning" ${val==='morning'?'selected':''}>בוקר</option>
+        <option value="evening" ${val==='evening'?'selected':''}>ערב</option>
+        ${isMiddleDay(weekKey, dayKey) ? `<option value="middle" ${val==='middle'?'selected':''}>אמצע</option>` : ''}
+        <option value="free" ${val==='free'?'selected':''}>גמיש</option>
+        <option value="dayOff" ${val==='dayOff'?'selected':''}>יום חופש</option>
+      </select></td>`;
+    }).join('');
+    const badge = emp.isManager ? ' 👑' : '';
+    return `<tr><td class="emp-name-cell">${escHtml(emp.name)}${badge}</td>${cells}</tr>`;
+  }).join('');
+}
+
+function onGridChange(sel) {
+  const empId = Number(sel.dataset.emp);
+  const dayKey = sel.dataset.day;
+  const value = sel.value;
+  const weekKey = getWeekKey(currentSunday);
+  if (!state.schedules[weekKey]) state.schedules[weekKey] = {};
+  const key = `${empId}_${dayKey}`;
+  if (value === 'free') {
+    delete state.schedules[weekKey][key];
+    const manualKey = `manual_${dayKey}`;
+    if (state.schedules[weekKey][manualKey]) {
+      const manual = state.schedules[weekKey][manualKey];
+      if (manual[empId]) {
+        delete manual[empId];
+        if (Object.keys(manual).length === 0) delete state.schedules[weekKey][manualKey];
+      }
+    }
+  } else {
+    state.schedules[weekKey][key] = value;
+    const manualKey = `manual_${dayKey}`;
+    if (state.schedules[weekKey][manualKey]) {
+      const manual = state.schedules[weekKey][manualKey];
+      if (manual[empId]) {
+        delete manual[empId];
+        if (Object.keys(manual).length === 0) delete state.schedules[weekKey][manualKey];
+      }
+    }
+  }
+  persistState();
+  renderSchedule();
+}
+
+// --- Schedule View ---
+
+function getAssignment(weekKey, empId, dayKey) {
+  const weekData = state.schedules[weekKey];
+  if (!weekData) return 'free';
+  const key = `${empId}_${dayKey}`;
+  return weekData[key] || 'free';
+}
+
+function getManualAssignments(weekKey, dayKey) {
+  const weekData = state.schedules[weekKey];
+  if (!weekData) return {};
+  return weekData[`manual_${dayKey}`] || {};
+}
+
+function renderSchedule() {
+  const container = document.getElementById('scheduleView');
+  const dates = getWeekDates(currentSunday);
+  const weekKey = getWeekKey(currentSunday);
+
+  const dayData = dates.map((d, dayIdx) => {
+    const dayKey = toISO(d);
+    const shiftType = DAY_SHIFTS[dayIdx];
+    const manual = getManualAssignments(weekKey, dayKey);
+    const morning = [], evening = [], middle = [], free = [], dayOff = [];
+
+    state.employees.filter(e => e.active).forEach(emp => {
+      const val = getAssignment(weekKey, emp.id, dayKey);
+      const m = manual[emp.id];
+      if (val === 'dayOff') { dayOff.push(emp); }
+      else if (val === 'free') {
+        if (m === 'morning') morning.push(emp);
+        else if (m === 'evening') evening.push(emp);
+        else if (m === 'middle') middle.push(emp);
+        else free.push(emp);
+      } else if (val === 'morning') morning.push(emp);
+      else if (val === 'evening') evening.push(emp);
+      else if (val === 'middle') middle.push(emp);
+    });
+
+    return { dayKey, dayName: DAYS_HE[dayIdx], date: formatDate(d), shiftType, morning, evening, middle, free, dayOff };
+  });
+
+  const cell = (emps) => {
+    if (!emps.length) return '<span class="empty-cell">—</span>';
+    return emps.map(e =>
+      `<span class="shift-employee">${escHtml(e.name)}</span>`
+    ).join(' ');
+  };
+
+  const hasMiddleDays = dayData.some(d => isMiddleDay(weekKey, d.dayKey));
+
+  let html = '<table class="schedule-table"><thead><tr><th></th>';
+  dayData.forEach(d => {
+    html += `<th>${d.dayName}<br><span class="date">${d.date}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  html += '<tr><td class="shift-label-cell">בוקר</td>';
+  dayData.forEach(d => {
+    const show = d.shiftType === 'both' || d.shiftType === 'morning';
+    html += `<td class="shift-cell${show ? '' : ' na'}">${show ? cell(d.morning) : '—'}</td>`;
+  });
+  html += '</tr>';
+
+  if (hasMiddleDays) {
+    html += '<tr><td class="shift-label-cell">אמצע</td>';
+    dayData.forEach(d => {
+      const show = isMiddleDay(weekKey, d.dayKey) && d.shiftType === 'both';
+      html += `<td class="shift-cell${show ? '' : ' na'}">${show ? cell(d.middle) : '—'}</td>`;
+    });
+    html += '</tr>';
+  }
+
+  html += '<tr><td class="shift-label-cell">ערב</td>';
+  dayData.forEach(d => {
+    const show = d.shiftType === 'both' || d.shiftType === 'evening';
+    html += `<td class="shift-cell${show ? '' : ' na'}">${show ? cell(d.evening) : '—'}</td>`;
+  });
+  html += '</tr>';
+
+  html += '<tr><td class="shift-label-cell">חופש</td>';
+  dayData.forEach(d => {
+    html += `<td>${d.dayOff.length ? d.dayOff.map(e => escHtml(e.name)).join(' ') : '<span class="empty-cell">—</span>'}</td>`;
+  });
+  html += '</tr>';
+
+  html += '</tbody></table>';
+
+  const hasFree = dayData.some(d => d.free.length > 0);
+  if (hasFree) {
+    html += '<div class="free-section">';
+    dayData.forEach(d => {
+      if (d.free.length > 0) {
+        html += `<div class="free-day"><span class="free-day-label">${d.dayName}:</span> `;
+        d.free.forEach(emp => {
+          html += `<span class="free-employee">${escHtml(emp.name)}`;
+          if (d.shiftType === 'both' || d.shiftType === 'morning') {
+            html += `<button class="assign-btn" onclick="assignFree(${emp.id},'${d.dayKey}','morning')">בוקר</button>`;
+          }
+          if (d.shiftType === 'both' || d.shiftType === 'evening') {
+            html += `<button class="assign-btn" onclick="assignFree(${emp.id},'${d.dayKey}','evening')">ערב</button>`;
+          }
+          if (isMiddleDay(weekKey, d.dayKey) && d.shiftType === 'both') {
+            html += `<button class="assign-btn" onclick="assignFree(${emp.id},'${d.dayKey}','middle')">אמצע</button>`;
+          }
+          html += '</span> ';
+        });
+        html += '</div>';
+      }
+    });
+    html += '</div>';
+  }
+
+  container.innerHTML = html;
+}
+
+function assignFree(empId, dayKey, shift) {
+  const weekKey = getWeekKey(currentSunday);
+  if (!state.schedules[weekKey]) state.schedules[weekKey] = {};
+  const manualKey = `manual_${dayKey}`;
+  if (!state.schedules[weekKey][manualKey]) state.schedules[weekKey][manualKey] = {};
+  state.schedules[weekKey][manualKey][empId] = shift;
+  persistState();
+  renderSchedule();
+}
+
+// --- Shabbat Times ---
+
+const shabbatCacheKey = 'workSchedule_shabbatCache';
+const SHABBAT_MAX_RETRIES = 2;
+
+function fetchShabbatTimes(retryCount = 0) {
+  const dates = getWeekDates(currentSunday);
+  const friday = dates[5];
+  const cache = loadShabbatCache();
+
+  const weekIdentifier = toISO(friday);
+  if (cache[weekIdentifier]) {
+    const { entry, exit } = cache[weekIdentifier];
+    document.getElementById('shabbatEntry').textContent = entry;
+    document.getElementById('shabbatExit').textContent = exit;
+    return;
+  }
+
+  document.getElementById('shabbatEntry').textContent = 'טוען...';
+  document.getElementById('shabbatExit').textContent = 'טוען...';
+
+  const gy = friday.getFullYear();
+  const gm = friday.getMonth() + 1;
+  const gd = friday.getDate();
+  const url = `https://www.hebcal.com/shabbat?cfg=json&geonameid=293725&M=on&leyning=off&gy=${gy}&gm=${gm}&gd=${gd}`;
+
+  fetch(url)
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .then(data => {
+      let entry = '--:--', exit = '--:--';
+      if (data && data.items) {
+        data.items.forEach(item => {
+          if (item.category === 'candles' && item.date) {
+            const t = item.date.split('T')[1] || '';
+            entry = t.slice(0, 5);
+          }
+          if (item.category === 'havdalah' && item.date) {
+            const t = item.date.split('T')[1] || '';
+            exit = t.slice(0, 5);
+          }
+        });
+      }
+      document.getElementById('shabbatEntry').textContent = entry;
+      document.getElementById('shabbatExit').textContent = exit;
+      cache[weekIdentifier] = { entry, exit };
+      saveShabbatCache(cache);
+    })
+    .catch(() => {
+      if (retryCount < SHABBAT_MAX_RETRIES) {
+        const delay = 1000 * Math.pow(2, retryCount);
+        setTimeout(() => fetchShabbatTimes(retryCount + 1), delay);
+      } else {
+        document.getElementById('shabbatEntry').textContent = 'שגיאה';
+        document.getElementById('shabbatExit').textContent = 'שגיאה';
+      }
+    });
+}
+
+function loadShabbatCache() {
+  try {
+    const raw = localStorage.getItem(shabbatCacheKey);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {};
+}
+
+function saveShabbatCache(cache) {
+  try { localStorage.setItem(shabbatCacheKey, JSON.stringify(cache)); } catch(e) {}
+}
+
+// --- Validation ---
+
+function validateWeek() {
+  const errors = [];
+  const dates = getWeekDates(currentSunday);
+  const weekKey = getWeekKey(currentSunday);
+
+  dates.forEach((d, dayIdx) => {
+    const dayKey = toISO(d);
+    const shiftType = DAY_SHIFTS[dayIdx];
+    const isMiddle = isMiddleDay(weekKey, dayKey) && (shiftType === 'both');
+    const manualAssignments = getManualAssignments(weekKey, dayKey);
+
+    const morningEmps = [], eveningEmps = [], middleEmps = [];
+
+    state.employees.filter(e => e.active).forEach(emp => {
+      const val = getAssignment(weekKey, emp.id, dayKey);
+      const manual = manualAssignments[emp.id];
+      if (val === 'dayOff') return;
+      if (val === 'morning') morningEmps.push(emp);
+      else if (val === 'evening') eveningEmps.push(emp);
+      else if (val === 'middle') middleEmps.push(emp);
+      else if (val === 'free') {
+        if (manual === 'morning') morningEmps.push(emp);
+        else if (manual === 'evening') eveningEmps.push(emp);
+        else if (manual === 'middle') middleEmps.push(emp);
+      }
+    });
+
+    const dayName = DAYS_HE[dayIdx];
+    const dateStr = formatDate(d);
+    const min = state.config.minEmployees;
+    const max = state.config.maxEmployees;
+
+    const checkShift = (emps, shiftLabel, minOverride, requireManagerOverride) => {
+      if (emps.length > 0) {
+        const minNeeded = minOverride !== undefined ? minOverride : min;
+        if (emps.length < minNeeded) {
+          errors.push({ dayKey, shift: shiftLabel, msg: `${dayName} (${dateStr}) - ${shiftLabel}: רק ${emps.length} עובדים (נדרש ${minNeeded})` });
+        }
+        if (emps.length > max) {
+          errors.push({ dayKey, shift: shiftLabel, msg: `${dayName} (${dateStr}) - ${shiftLabel}: ${emps.length} עובדים (מקסימום ${max})` });
+        }
+        if (requireManagerOverride !== false) {
+          const hasManager = emps.some(e => e.isManager);
+          if (!hasManager) {
+            errors.push({ dayKey, shift: shiftLabel, msg: `${dayName} (${dateStr}) - ${shiftLabel}: חסר עובד עם תג מנהל` });
+          }
+        }
+      }
+    };
+
+    if (shiftType === 'both' || shiftType === 'morning') checkShift(morningEmps, 'בוקר');
+    if (shiftType === 'both' || shiftType === 'evening') checkShift(eveningEmps, 'ערב');
+    if (isMiddle) checkShift(middleEmps, 'אמצע', 1, false);
+  });
+
+  return errors;
+}
+
+// --- Save ---
+
+function saveWeek() {
+  const errors = validateWeek();
+  const errorContainer = document.getElementById('errors');
+  if (errors.length > 0) {
+    errorContainer.innerHTML = errors.map(e => `
+      <div class="error-item">
+        <span>⚠️ ${escHtml(e.msg)}</span>
+      </div>
+    `).join('');
+    return;
+  }
+  errorContainer.innerHTML = '';
+  doSave();
+}
+
+function doSave() {
+  const weekKey = getWeekKey(currentSunday);
+  if (!state.schedules[weekKey]) state.schedules[weekKey] = {};
+  persistState();
+  const errorContainer = document.getElementById('errors');
+  errorContainer.innerHTML = '';
+  showToast('✅ המשמרות נשמרו בהצלחה!');
+}
+
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// --- Middle Shift (per-day) ---
+
+function getMiddleDays(weekKey) {
+  const d = state.schedules[weekKey];
+  return d?._meta?.middleDays || {};
+}
+
+function isMiddleDay(weekKey, dayKey) {
+  return !!getMiddleDays(weekKey)[dayKey];
+}
+
+function manageMiddleShift() {
+  openPasswordModal('ניהול אמצע', 'הזן סיסמת מנהל לניהול אמצע', () => {
+    openMiddleShiftModal();
+  });
+}
+
+function openMiddleShiftModal() {
+  renderMiddleShiftDays();
+  document.getElementById('middleShiftModal').classList.add('active');
+}
+
+function closeMiddleShiftModal() {
+  document.getElementById('middleShiftModal').classList.remove('active');
+}
+
+function renderMiddleShiftDays() {
+  const container = document.getElementById('middleShiftDays');
+  const dates = getWeekDates(currentSunday);
+  const weekKey = getWeekKey(currentSunday);
+  const middleDays = getMiddleDays(weekKey);
+
+  container.innerHTML = dates.map((d, i) => {
+    const dayKey = toISO(d);
+    const checked = !!middleDays[dayKey];
+    const disabled = DAY_SHIFTS[i] !== 'both';
+    return `
+      <label class="middle-day-check${disabled ? ' disabled' : ''}">
+        <input type="checkbox" data-day="${dayKey}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+        ${DAYS_HE[i]} (${formatDate(d)})
+      </label>
+    `;
+  }).join('');
+}
+
+function checkAllMiddleDays(enabled) {
+  document.querySelectorAll('#middleShiftDays input[type="checkbox"]').forEach(cb => {
+    if (!cb.disabled) cb.checked = enabled;
+  });
+}
+
+function saveMiddleShift() {
+  const weekKey = getWeekKey(currentSunday);
+  if (!state.schedules[weekKey]) state.schedules[weekKey] = {};
+  if (!state.schedules[weekKey]._meta) state.schedules[weekKey]._meta = {};
+
+  const newDays = {};
+  document.querySelectorAll('#middleShiftDays input[type="checkbox"]').forEach(cb => {
+    if (cb.checked) newDays[cb.dataset.day] = true;
+  });
+
+  Object.keys(state.schedules[weekKey]).forEach(key => {
+    if (key === '_meta' || key.startsWith('manual_')) return;
+    const val = state.schedules[weekKey][key];
+    if (val === 'middle') {
+      const dayKey = key.slice(key.indexOf('_') + 1);
+      if (!newDays[dayKey]) {
+        delete state.schedules[weekKey][key];
+      }
+    }
+  });
+
+  state.schedules[weekKey]._meta.middleDays = newDays;
+  persistState();
+  closeMiddleShiftModal();
+  renderGrid();
+  renderSchedule();
+  showToast('✅ אמצע עודכנה');
+}
+
+// --- Password Modal ---
+
+let pwCallback = null;
+
+function openPasswordModal(title, msg, callback) {
+  pwCallback = callback;
+  document.getElementById('pwModalTitle').textContent = title || 'אישור מנהל';
+  document.getElementById('pwModalMsg').textContent = msg || 'נא להזין סיסמת מנהל';
+  document.getElementById('pwInput').value = '';
+  document.getElementById('passwordModal').classList.add('active');
+  document.getElementById('pwInput').focus();
+}
+
+function closePasswordModal() {
+  document.getElementById('passwordModal').classList.remove('active');
+  pwCallback = null;
+}
+
+function confirmPassword() {
+  const input = document.getElementById('pwInput').value;
+  if (input === state.config.managerPassword) {
+    const cb = pwCallback;
+    closePasswordModal();
+    if (cb) cb();
+  } else {
+    alert('❌ סיסמה שגויה');
+  }
+}
+
+// --- Image Export ---
+
+function exportImage() {
+  const originalOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  const exportEl = document.createElement('div');
+  const lightVars = '--bg:#ffffff;--bg-secondary:#f8f9fa;--text:#1a1a2e;--text-secondary:#555;--border:#dee2e6;--card-bg:#ffffff;--warning-bg:#fffbeb;--manager-badge:#f59e0b;--primary:#2563eb;';
+  exportEl.style.cssText = `direction:rtl;padding:20px;background:white;color:#1a1a2e;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Noto Sans Hebrew,Roboto,sans-serif;${lightVars}`;
+  exportEl.innerHTML = `
+    <div style="text-align:center;font-size:1.2rem;font-weight:700;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">
+      תצוגת משמרות: ${document.getElementById('weekLabel').textContent}
+    </div>
+    ${document.getElementById('scheduleView').innerHTML}
+    <div style="display:flex;justify-content:center;gap:40px;border:1px solid #dee2e6;border-radius:8px;padding:12px 20px;margin-top:16px;background:#f8f9fa;">
+      <span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:700;">כניסת שבת:</span> <span style="font-weight:600;color:#2563eb;font-size:1.05rem;">${document.getElementById('shabbatEntry').textContent}</span></span>
+      <span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:700;">יציאת שבת:</span> <span style="font-weight:600;color:#2563eb;font-size:1.05rem;">${document.getElementById('shabbatExit').textContent}</span></span>
+    </div>
+  `;
+
+  exportEl.style.position = 'fixed';
+  exportEl.style.left = '-9999px';
+  exportEl.style.top = '0';
+  document.body.appendChild(exportEl);
+
+  html2canvas(exportEl, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
+    .then(canvas => {
+      const link = document.createElement('a');
+      link.download = `משמרות_${getWeekKey(currentSunday)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      document.body.removeChild(exportEl);
+      document.body.style.overflow = originalOverflow;
+    })
+    .catch(err => {
+      document.body.removeChild(exportEl);
+      document.body.style.overflow = originalOverflow;
+      alert('שגיאה ביצירת תמונה: ' + err.message);
+    });
+}
+
+// --- Print ---
+
+function printSchedule() {
+  window.print();
+}
+
+// --- Settings ---
+
+function openSettings() {
+  document.getElementById('settingMin').value = state.config.minEmployees;
+  document.getElementById('settingMax').value = state.config.maxEmployees;
+  document.getElementById('settingPassword').value = state.config.managerPassword;
+  document.getElementById('settingsModal').classList.add('active');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('active');
+}
+
+function saveSettings() {
+  const min = parseInt(document.getElementById('settingMin').value);
+  const max = parseInt(document.getElementById('settingMax').value);
+  const pw = document.getElementById('settingPassword').value;
+  if (isNaN(min) || min < 1) { alert('מינימום חייב להיות לפחות 1'); return; }
+  if (isNaN(max) || max < min) { alert('מקסימום חייב להיות גדול או שווה למינימום'); return; }
+  if (!pw || pw.length < 1) { alert('נא להזין סיסמה'); return; }
+  state.config.minEmployees = min;
+  state.config.maxEmployees = max;
+  state.config.managerPassword = pw;
+  persistState();
+  closeSettings();
+  showToast('✅ ההגדרות נשמרו');
+  renderAll();
+}
+
+// --- Init ---
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
